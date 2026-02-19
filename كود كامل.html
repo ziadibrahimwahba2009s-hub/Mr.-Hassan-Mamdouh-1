@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام السنتر</title>
+
+<style>
+:root { --primary:#1a73e8; --success:#34a853; --danger:#ea4335; }
+
+body{
+font-family:sans-serif;
+padding:20px;
+margin:0;
+background:#f4f6f9;
+}
+
+.container{
+max-width:600px;
+margin:auto;
+background:#fff;
+padding:20px;
+border-radius:15px;
+box-shadow:0 4px 15px rgba(0,0,0,0.1);
+}
+
+.card{
+background:#fafafa;
+border-radius:12px;
+padding:15px;
+margin-bottom:15px;
+}
+
+h1{
+text-align:center;
+color:#1a73e8;
+margin-bottom:20px;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:6px 0;
+border:1px solid #ccc;
+border-radius:8px;
+}
+
+button{
+width:100%;
+padding:10px;
+border:none;
+border-radius:8px;
+color:#fff;
+font-weight:bold;
+cursor:pointer;
+margin-top:5px;
+}
+
+.btn-present{background:#34a853;}
+.btn-absent{background:#ea4335;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>أستاذ حسن ممدوح</h1>
+
+<div class="card">
+<h3>➕ تسجيل الطالب</h3>
+
+<input type="number" id="sid" placeholder="كود الطالب">
+<input type="text" id="sname" placeholder="اسم الطالب">
+<input type="text" id="centerName" placeholder="اسم السنتر">
+<input type="text" id="parentPhone" placeholder="رقم ولي الأمر">
+<input type="text" id="studentPhone" placeholder="رقم الطالب">
+
+<button style="background:#1a73e8" onclick="saveStudent()">حفظ الطالب</button>
+</div>
+
+<div class="card">
+<h3>✅ الحضور والغياب</h3>
+<input type="number" id="cid" placeholder="كود الطالب">
+<button class="btn-present" onclick="processStatus('حاضر')">حاضر</button>
+<button class="btn-absent" onclick="processStatus('غائب')">غائب</button>
+</div>
+
+</div>
+
+<script>
+
+// أرقام الإدارة
+const centerNumbers = [
+"201011111111",
+"201022222222"
+];
+
+// إضافة 2 تلقائياً قبل الرقم
+function formatPhone(phone){
+phone = phone.trim();
+if(!phone.startsWith("2")){
+return "2" + phone;
+}
+return phone;
+}
+
+function saveStudent(){
+const id = sid.value;
+const name = sname.value;
+const center = centerName.value;
+const parent = formatPhone(parentPhone.value);
+const student = formatPhone(studentPhone.value);
+
+if(!id || !name || !center || !parent || !student)
+return alert("اكمل البيانات");
+
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+if(students.find(s => s.id === id))
+return alert("الكود متسجل");
+
+students.push({
+id,
+name,
+center,
+parent,
+student,
+present:0,
+absent:0
+});
+
+localStorage.setItem("students", JSON.stringify(students));
+
+alert("تم حفظ الطالب ✅");
+
+sid.value="";
+sname.value="";
+centerName.value="";
+parentPhone.value="";
+studentPhone.value="";
+}
+
+function processStatus(status){
+const id = cid.value;
+if(!id) return alert("اكتب الكود");
+
+let students = JSON.parse(localStorage.getItem("students")) || [];
+let student = students.find(s => s.id === id);
+
+if(!student) return alert("الطالب غير مسجل");
+
+status === "حاضر" ? student.present++ : student.absent++;
+
+localStorage.setItem("students", JSON.stringify(students));
+
+let now = new Date();
+let date = now.toLocaleDateString('ar-EG');
+let time = now.toLocaleTimeString('ar-EG');
+
+let msg = 
+`📢 إشعار متابعة الطالب
+
+نحيط سيادتكم علماً بأن الطالب: ${student.name}
+الحالة اليوم: ${status}
+
+📅 التاريخ: ${date}
+⏰ الوقت: ${time}
+🏫 السنتر: ${student.center}
+
+مع خالص تمنياتنا بالتوفيق 🌟
+
+*تيم أستاذ حسن ممدوح*`;
+
+// جميع الأرقام
+let allNumbers = [
+student.parent,
+student.student,
+...centerNumbers
+];
+
+allNumbers.forEach(phone=>{
+window.open(
+`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,
+"_blank"
+);
+});
+
+cid.value="";
+}
+
+</script>
+
+</body>
+</html>
